@@ -29,21 +29,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
-
-/** One tracked measurement, already converted to screen space in centimeters. */
-class FaceSample(
-    /** Filtered eye midpoint relative to the screen center (cm): +x right, +y up, +z toward the viewer. */
-    val x: Float, val y: Float, val z: Float,
-    /** Filtered velocity (cm/s) used for latency-hiding prediction. */
-    val vx: Float, val vy: Float, val vz: Float,
-    /** Estimated capture time (elapsedRealtimeNanos). */
-    val timeNanos: Long,
-    /** Face box width / upright image width (used for calibration). */
-    val faceRatio: Float,
-    /** Face box and eye midpoint, normalized 0..1 in the upright, unmirrored camera image. */
-    val boxLeft: Float, val boxTop: Float, val boxRight: Float, val boxBottom: Float,
-    val eyeU: Float, val eyeV: Float,
-)
+import kotlin.math.min
 
 /**
  * Front-camera head tracker: CameraX ImageAnalysis (~640x480, keep-only-latest) feeding the
@@ -58,6 +44,8 @@ class HeadTracker(context: Context) {
     @Volatile var baselineRatio = 0f
     @Volatile var smoothing = 0.5f
     @Volatile var invertX = false
+    /** Which eye the view is rendered for: 0 = midpoint of both eyes, 1 = right eye, 2 = left eye. */
+    @Volatile var viewEye = 0
 
     /** Position of the camera lens relative to the screen center, in cm. */
     @Volatile var cameraOffsetX = 0f
@@ -79,13 +67,13 @@ class HeadTracker(context: Context) {
     private var owner: LifecycleOwner? = null
     private var previewProvider: Preview.SurfaceProvider? = null
 
-    /** focal length / sensor long side (dimensionless); multiply by the image long side to get pixels. */
-    private var focalRatio = DEFAULT_FOCAL_RATIO
+    /** Focal length in active-array pixels, and the active array size (long, short side). */
+    private var focalActivePx = 0f
+    private var activeLong = 0f
+    private var activeShort = 0f
 
-    private val fx = OneEuroFilter()
-    private val fy = OneEuroFilter()
-    private val fz = OneEuroFilter()
-    private var lastFaceSec = 0.0
+    private val filter = PoseFilter()
+    private val filtered = FloatArray(6)
     private var fpsFrames = 0
     private var fpsStart = 0L
 
@@ -160,23 +148,58 @@ class HeadTracker(context: Context) {
         }
     }
 
+    /**
+     * Reads the front camera's focal length in active-array pixels: the per-unit calibration
+     * (LENS_INTRINSIC_CALIBRATION) when present, else focal length (mm) / physical sensor size.
+     * Converted to analysis-image pixels per frame in [focalPx], which accounts for the crop
+     * CameraX applies when the stream's aspect ratio differs from the sensor's.
+     */
     private fun computeIntrinsics() {
         try {
             val cm = appContext.getSystemService(Context.CAMERA_SERVICE) as CameraManager
             for (id in cm.cameraIdList) {
                 val ch = cm.getCameraCharacteristics(id)
                 if (ch.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_FRONT) continue
-                val focal = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: continue
-                val size = ch.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: continue
-                val long = max(size.width, size.height)
-                if (focal > 0f && long > 0f) {
-                    focalRatio = (focal / long).coerceIn(0.4f, 1.6f)
+                val active = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: continue
+                val aLong = max(active.width(), active.height()).toFloat()
+                val aShort = min(active.width(), active.height()).toFloat()
+                if (aLong <= 0f) continue
+                var f = 0f
+                val calib = ch.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
+                if (calib != null && calib.size >= 2 && calib[0] > 0f) {
+                    f = (calib[0] + calib[1]) / 2f
+                } else {
+                    val focal = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: 0f
+                    val phys = ch.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                    val pix = ch.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+                    if (focal > 0f && phys != null && pix != null) {
+                        val physLong = max(phys.width, phys.height)
+                        val pixLong = max(pix.width, pix.height).toFloat()
+                        if (physLong > 0f) f = focal / physLong * pixLong
+                    }
+                }
+                // Sanity: 40..130 degree horizontal FOV on the long side.
+                val ratio = f / aLong
+                if (ratio in 0.3f..1.8f) {
+                    focalActivePx = f; activeLong = aLong; activeShort = aShort
+                    Log.i(TAG, "Front camera focal ${"%.0f".format(f)} px on ${aLong.toInt()}x${aShort.toInt()} (ratio %.3f)".format(ratio))
                     break
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "No camera intrinsics, using default", e)
         }
+    }
+
+    /** Focal length in pixels of an upright [w] x [h] analysis image. */
+    private fun focalPx(w: Int, h: Int): Float {
+        val iLong = max(w, h).toFloat()
+        val iShort = min(w, h).toFloat()
+        if (focalActivePx <= 0f) return DEFAULT_FOCAL_RATIO * iLong
+        // The stream is the largest centered crop of the active array with the stream's aspect,
+        // scaled to the stream size.
+        val scale = max(iLong / activeLong, iShort / activeShort)
+        return focalActivePx * scale
     }
 
     @OptIn(ExperimentalGetImage::class)
@@ -187,8 +210,11 @@ class HeadTracker(context: Context) {
             proxy.close()
             return
         }
-        // Rough exposure + readout latency of the frame we are about to process.
-        val captureNs = SystemClock.elapsedRealtimeNanos() - 25_000_000L
+        // Sensor timestamp of the frame (elapsedRealtimeNanos base on almost all devices); fall back
+        // to a fixed latency estimate if it is not in that time base.
+        val now = SystemClock.elapsedRealtimeNanos()
+        val ts = proxy.imageInfo.timestamp
+        val captureNs = if (ts in (now - MAX_PLAUSIBLE_AGE_NS)..now) ts else now - 30_000_000L
         val rot = proxy.imageInfo.rotationDegrees
         val upW = if (rot % 180 == 0) proxy.width else proxy.height
         val upH = if (rot % 180 == 0) proxy.height else proxy.width
@@ -215,19 +241,30 @@ class HeadTracker(context: Context) {
         val box = face.boundingBox
         val le = face.getLandmark(FaceLandmark.LEFT_EYE)?.position
         val re = face.getLandmark(FaceLandmark.RIGHT_EYE)?.position
-        // Eye midpoint, or the face box center shifted up to eye height.
-        val u = if (le != null && re != null) (le.x + re.x) / 2f else box.exactCenterX()
-        val v = if (le != null && re != null) (le.y + re.y) / 2f else box.exactCenterY() - box.height() * 0.1f
+        // Eye point: midpoint of both eyes, or one eye (sharper parallax for one-eyed viewing),
+        // or the face box center shifted up to eye height. ML Kit's LEFT_EYE is the subject's
+        // left eye.
+        val pick = when (viewEye) { 1 -> re; 2 -> le; else -> null }
+        val u: Float
+        val v: Float
+        if (pick != null) {
+            u = pick.x; v = pick.y
+        } else if (le != null && re != null) {
+            u = (le.x + re.x) / 2f; v = (le.y + re.y) / 2f
+        } else {
+            u = box.exactCenterX(); v = box.exactCenterY() - box.height() * 0.1f
+        }
 
         val ratio = box.width().toFloat() / upW
         if (ratio <= 0.01f) return
-        val f = focalRatio * max(upW, upH)
+        val f = focalPx(upW, upH)
 
         // Distance from the apparent face size, relative to the calibrated baseline.
         val baseline = if (baselineRatio > 0f) baselineRatio else FACE_WIDTH_CM * f / (CALIBRATION_DISTANCE_CM * upW)
         val zCm = (CALIBRATION_DISTANCE_CM * baseline / ratio).coerceIn(12f, 150f)
 
-        // Pinhole back-projection into camera space (image right / image down).
+        // Pinhole back-projection into camera space (image right / image down). The eye is at
+        // depth zCm in front of the screen plane; the lens sits in that plane at the camera offset.
         val xc = (u - upW / 2f) * zCm / f
         val yc = (v - upH / 2f) * zCm / f
 
@@ -235,25 +272,11 @@ class HeadTracker(context: Context) {
         val sx = cameraOffsetX + if (invertX) xc else -xc
         val sy = cameraOffsetY - yc
 
-        val tSec = captureNs / 1e9
-        if (tSec - lastFaceSec > 0.5) {
-            fx.reset(); fy.reset(); fz.reset()
-        }
-        lastFaceSec = tSec
-        val s = smoothing.coerceIn(0f, 1f)
-        val minCutoff = 4.0f + (0.35f - 4.0f) * s
-        val beta = 0.06f + (0.012f - 0.06f) * s
-        fx.minCutoff = minCutoff; fx.beta = beta
-        fy.minCutoff = minCutoff; fy.beta = beta
-        fz.minCutoff = minCutoff * 0.6f; fz.beta = beta * 0.5f
-
-        val x = fx.filter(sx, tSec)
-        val y = fy.filter(sy, tSec)
-        val z = fz.filter(zCm, tSec)
-
+        filter.setSmoothing(smoothing)
+        filter.process(sx, sy, zCm, captureNs / 1e9, filtered)
         latest.set(
             FaceSample(
-                x, y, z, fx.velocity, fy.velocity, fz.velocity, captureNs, ratio,
+                filtered[0], filtered[1], filtered[2], filtered[3], filtered[4], filtered[5], captureNs, ratio,
                 box.left.toFloat() / upW, box.top.toFloat() / upH, box.right.toFloat() / upW, box.bottom.toFloat() / upH,
                 u / upW, v / upH,
             )
@@ -274,6 +297,7 @@ class HeadTracker(context: Context) {
         const val CALIBRATION_DISTANCE_CM = 40f
         /** Typical width of the ML Kit face box on a real face. */
         const val FACE_WIDTH_CM = 14.5f
+        private const val MAX_PLAUSIBLE_AGE_NS = 300_000_000L
         /** ~64 degree horizontal FOV on the long side when intrinsics are unavailable. */
         const val DEFAULT_FOCAL_RATIO = 0.8f
     }

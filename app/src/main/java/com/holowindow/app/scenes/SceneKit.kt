@@ -1,10 +1,19 @@
 package com.holowindow.app.scenes
 
+import android.opengl.Matrix
 import com.holowindow.app.engine.Geometry
+import com.holowindow.app.engine.Material
+import com.holowindow.app.engine.MeshBuilder
 import com.holowindow.app.engine.MeshData
 import com.holowindow.app.engine.PointBatch
 import com.holowindow.app.engine.Vec3
 import kotlin.random.Random
+
+/** Room shell surfaces receive shadows but do not cast them (the light enters through the window). */
+fun com.holowindow.app.engine.Node.shell(): com.holowindow.app.engine.Node {
+    material = material.copy().also { it.castShadow = false }
+    return this
+}
 
 /** Shared helpers for building scenes. */
 object SceneKit {
@@ -84,7 +93,7 @@ object SceneKit {
 
     /** Satin-painted window frame: smooth, so it reads cleanly at arm's length. */
     fun frameMaterial(r: Float = 0.82f, g: Float = 0.8f, b: Float = 0.76f) =
-        com.holowindow.app.engine.Material.pbr(r, g, b, roughness = 0.42f).also { it.castShadow = false }
+        Material.pbr(r, g, b, roughness = 0.42f).also { it.castShadow = false }
 
     fun mix(a: FloatArray, b: FloatArray, t: Float) =
         floatArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
@@ -94,4 +103,63 @@ object SceneKit {
     /** sRGB -> linear (approximate gamma 2.2). */
     fun lin(a: FloatArray) = floatArrayOf(lin(a[0]), lin(a[1]), lin(a[2]))
     fun lin(v: Float) = Math.pow(v.toDouble().coerceAtLeast(0.0), 2.2).toFloat()
+}
+
+/** Procedural books: boxes whose faces are tagged (via uv) as spine, pages or cover for Shaders.Mode.BOOKS. */
+object Books {
+    private val palette = listOf(
+        floatArrayOf(0.45f, 0.08f, 0.07f), floatArrayOf(0.1f, 0.2f, 0.12f), floatArrayOf(0.08f, 0.12f, 0.3f),
+        floatArrayOf(0.5f, 0.35f, 0.15f), floatArrayOf(0.2f, 0.12f, 0.08f), floatArrayOf(0.55f, 0.5f, 0.38f),
+        floatArrayOf(0.3f, 0.06f, 0.15f), floatArrayOf(0.12f, 0.1f, 0.09f), floatArrayOf(0.62f, 0.25f, 0.1f),
+        floatArrayOf(0.25f, 0.3f, 0.32f),
+    )
+
+    /**
+     * One book in local space: thickness along X (centered), height along +Y from 0, depth along
+     * -Z from 0 (the spine is the +Z face at z = 0).
+     */
+    fun book(t: Float, hgt: Float, d: Float, c: FloatArray): MeshData {
+        val b = MeshBuilder()
+        val x0 = -t / 2; val x1 = t / 2
+        fun face(p: Array<FloatArray>, n: FloatArray, uvs: Array<FloatArray>) {
+            val ids = IntArray(4) { k -> b.vertex(p[k][0], p[k][1], p[k][2], n[0], n[1], n[2], uvs[k][0], uvs[k][1], c[0], c[1], c[2], 1f) }
+            b.quadAuto(ids[0], ids[1], ids[2], ids[3])
+        }
+        val pg = Array(4) { floatArrayOf(-1f, -1f) }
+        val cv = Array(4) { floatArrayOf(-2f, -2f) }
+        // Spine (+Z): uv.y runs along the height for the gold bands.
+        face(arrayOf(floatArrayOf(x0, 0f, 0f), floatArrayOf(x1, 0f, 0f), floatArrayOf(x1, hgt, 0f), floatArrayOf(x0, hgt, 0f)), floatArrayOf(0f, 0f, 1f),
+            arrayOf(floatArrayOf(0f, 0f), floatArrayOf(1f, 0f), floatArrayOf(1f, 1f), floatArrayOf(0f, 1f)))
+        // Fore-edge (-Z), top and bottom: pages.
+        face(arrayOf(floatArrayOf(x0, 0f, -d), floatArrayOf(x1, 0f, -d), floatArrayOf(x1, hgt, -d), floatArrayOf(x0, hgt, -d)), floatArrayOf(0f, 0f, -1f), pg)
+        face(arrayOf(floatArrayOf(x0, hgt, 0f), floatArrayOf(x1, hgt, 0f), floatArrayOf(x1, hgt, -d), floatArrayOf(x0, hgt, -d)), floatArrayOf(0f, 1f, 0f), pg)
+        face(arrayOf(floatArrayOf(x0, 0f, 0f), floatArrayOf(x1, 0f, 0f), floatArrayOf(x1, 0f, -d), floatArrayOf(x0, 0f, -d)), floatArrayOf(0f, -1f, 0f), pg)
+        // Covers (±X).
+        face(arrayOf(floatArrayOf(x0, 0f, 0f), floatArrayOf(x0, hgt, 0f), floatArrayOf(x0, hgt, -d), floatArrayOf(x0, 0f, -d)), floatArrayOf(-1f, 0f, 0f), cv)
+        face(arrayOf(floatArrayOf(x1, 0f, 0f), floatArrayOf(x1, hgt, 0f), floatArrayOf(x1, hgt, -d), floatArrayOf(x1, 0f, -d)), floatArrayOf(1f, 0f, 0f), cv)
+        return b.build()
+    }
+
+    /**
+     * Fills a shelf from x0 to x1 (local shelf space: spines face +Z at z = 0, standing on y = 0)
+     * with books of varied size and color; occasionally leaves gaps or leans a book.
+     */
+    fun row(x0: Float, x1: Float, maxH: Float, depth: Float, rnd: Random, out: MutableList<MeshData>, fill: Float = 0.92f) {
+        var x = x0
+        val m = FloatArray(16)
+        while (x < x1 - 2f) {
+            val t = 1.8f + rnd.nextFloat() * 3.6f
+            if (x + t > x1) break
+            if (rnd.nextFloat() > fill) { x += 4f + rnd.nextFloat() * 10f; continue }
+            val hgt = (maxH * (0.62f + rnd.nextFloat() * 0.34f)).coerceAtMost(maxH - 1f)
+            val d = (depth * (0.7f + rnd.nextFloat() * 0.25f))
+            val base = palette[rnd.nextInt(palette.size)]
+            val v = 0.75f + rnd.nextFloat() * 0.5f
+            val c = floatArrayOf((base[0] * v).coerceAtMost(1f), (base[1] * v).coerceAtMost(1f), (base[2] * v).coerceAtMost(1f))
+            Matrix.setIdentityM(m, 0)
+            Matrix.translateM(m, 0, x + t / 2, 0f, -0.5f - rnd.nextFloat() * 1.5f)
+            out += book(t, hgt, d, c).transformed(m)
+            x += t + 0.05f
+        }
+    }
 }

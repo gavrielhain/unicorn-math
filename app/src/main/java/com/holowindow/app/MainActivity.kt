@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 renderer.settings = s
                 tracker.smoothing = s.smoothing
                 tracker.invertX = s.invertX
+                tracker.viewEye = s.viewEye
                 tracker.baselineRatio = s.baselineFaceRatio
             }
         }

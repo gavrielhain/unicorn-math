@@ -32,6 +32,8 @@ class BoxScene(ctx: SceneContext) : Scene(ctx) {
         env.fogDensity = 0.016f / ctx.depthScale
         env.fogStart = 42f
         env.setAmbient(SceneKit.lin(floatArrayOf(0.28f, 0.28f, 0.34f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.28f, 0.28f, 0.34f), 0.6f)))
+        env.shadowCenter = com.holowindow.app.engine.Vec3(0f, 0f, -d / 2f)
+        env.shadowRadius = kotlin.math.sqrt(w * w + h * h + d * d) / 2f + 3f
         env.setSun(floatArrayOf(0.25f, 0.55f, 1f), floatArrayOf(0.85f, 0.85f, 0.9f))
         env.setFill(floatArrayOf(-0.5f, -0.3f, 0.6f), SceneKit.lin(SceneKit.scale(t.primary, 0.3f)))
 
@@ -45,11 +47,11 @@ class BoxScene(ctx: SceneContext) : Scene(ctx) {
             params = floatArrayOf(cell, 0.03f, 7f, 0f),
             specular = 0.05f,
         )
-        root.add(Node(mesh(room.back), wall(1.1f)))
-        root.add(Node(mesh(room.floor), wall(1f)))
-        root.add(Node(mesh(room.ceiling), wall(0.8f)))
-        root.add(Node(mesh(room.left), wall(0.9f)))
-        root.add(Node(mesh(room.right), wall(0.9f)))
+        root.add(Node(mesh(room.back), wall(1.1f)).shell())
+        root.add(Node(mesh(room.floor), wall(1f)).shell())
+        root.add(Node(mesh(room.ceiling), wall(0.8f)).shell())
+        root.add(Node(mesh(room.left), wall(0.9f)).shell())
+        root.add(Node(mesh(room.right), wall(0.9f)).shell())
 
         // Targets: (x, y) as fractions of the screen size, z in cm (positive = in front of the glass).
         val specs = listOf(

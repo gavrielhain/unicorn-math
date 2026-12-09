@@ -52,13 +52,13 @@ class AquariumScene(ctx: SceneContext) : Scene(ctx) {
 
         val room = SceneKit.room(w, h, d)
         val wallMat = Material(color = floatArrayOf(0.05f, 0.2f, 0.28f, 1f), specular = 0.05f)
-        root.add(Node(mesh(room.back), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.06f, 0.22f, 0.3f, 1f), color2 = floatArrayOf(0.2f, 0.45f, 0.55f), params = floatArrayOf(0.25f, 0.6f, 0f, 0f), specular = 0.05f)))
-        root.add(Node(mesh(room.left), wallMat))
-        root.add(Node(mesh(room.right), wallMat))
+        root.add(Node(mesh(room.back), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.06f, 0.22f, 0.3f, 1f), color2 = floatArrayOf(0.2f, 0.45f, 0.55f), params = floatArrayOf(0.25f, 0.6f, 0f, 0f), specular = 0.05f)).shell())
+        root.add(Node(mesh(room.left), wallMat).shell())
+        root.add(Node(mesh(room.right), wallMat).shell())
         // Water surface glimmering above.
-        root.add(Node(mesh(room.ceiling), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.1f, 0.35f, 0.45f, 1f), color2 = floatArrayOf(0.6f, 0.9f, 1f), params = floatArrayOf(0.7f, 1.2f, 0f, 0f), specular = 0.6f)))
+        root.add(Node(mesh(room.ceiling), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.1f, 0.35f, 0.45f, 1f), color2 = floatArrayOf(0.6f, 0.9f, 1f), params = floatArrayOf(0.7f, 1.2f, 0f, 0f), specular = 0.6f)).shell())
         // Sandy floor with animated caustics.
-        root.add(Node(mesh(room.floor), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.78f, 0.68f, 0.48f, 1f), color2 = floatArrayOf(0.55f, 0.85f, 1f), params = floatArrayOf(0.6f, 1f, 0f, 0f), specular = 0.05f)))
+        root.add(Node(mesh(room.floor), Material(mode = Shaders.Mode.CAUSTIC, color = floatArrayOf(0.78f, 0.68f, 0.48f, 1f), color2 = floatArrayOf(0.55f, 0.85f, 1f), params = floatArrayOf(0.6f, 1f, 0f, 0f), specular = 0.05f)).shell())
 
         // Rocks half-buried in the sand.
         for (i in 0 until 6) {

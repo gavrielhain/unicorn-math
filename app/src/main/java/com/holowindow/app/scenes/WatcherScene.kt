@@ -53,6 +53,8 @@ class WatcherScene(ctx: SceneContext) : Scene(ctx) {
         env.fogDensity = 0.015f / ctx.depthScale
         env.fogStart = 45f
         env.setAmbient(SceneKit.lin(floatArrayOf(0.36f, 0.34f, 0.42f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.36f, 0.34f, 0.42f), 0.6f)))
+        env.shadowCenter = com.holowindow.app.engine.Vec3(0f, 0f, -d / 2f)
+        env.shadowRadius = kotlin.math.sqrt(w * w + h * h + d * d) / 2f + 3f
         env.setSun(floatArrayOf(0.4f, 0.8f, 1f), floatArrayOf(0.85f, 0.82f, 0.78f))
         env.setFill(floatArrayOf(-0.8f, 0.2f, 0.4f), SceneKit.lin(SceneKit.scale(t.primary, 0.35f)))
 
@@ -64,11 +66,11 @@ class WatcherScene(ctx: SceneContext) : Scene(ctx) {
             color2 = SceneKit.scale(t.primary, 0.45f),
             params = floatArrayOf(cell, 0.025f, 10f, 0f), specular = 0.05f,
         )
-        root.add(Node(mesh(room.back), wall(1f)))
-        root.add(Node(mesh(room.left), wall(0.8f)))
-        root.add(Node(mesh(room.right), wall(0.8f)))
-        root.add(Node(mesh(room.ceiling), wall(0.5f)))
-        root.add(Node(mesh(room.floor), wall(1.3f)))
+        root.add(Node(mesh(room.back), wall(1f)).shell())
+        root.add(Node(mesh(room.left), wall(0.8f)).shell())
+        root.add(Node(mesh(room.right), wall(0.8f)).shell())
+        root.add(Node(mesh(room.ceiling), wall(0.5f)).shell())
+        root.add(Node(mesh(room.floor), wall(1.3f)).shell())
 
         radius = minOf(w * 0.3f, 2.6f)
         val r = radius

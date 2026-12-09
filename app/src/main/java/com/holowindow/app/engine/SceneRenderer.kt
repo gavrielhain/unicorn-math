@@ -482,7 +482,7 @@ class SceneRenderer {
         main.set4f("uParams", m.params)
         main.set4f("uParams2", m.params2)
         main.set1f("uAlpha", m.alpha)
-        main.set1i("uTexSpace", if (m.localTex) 1 else 0)
+        main.set1i("uTexSpace", if (m.uvTex) 2 else if (m.localTex) 1 else 0)
         main.set1f("uBump", m.bump)
         main.set1f("uReceiveShadow", if (m.receiveShadow) 1f else 0f)
         main.set1i("uWaveMode", m.waveMode)

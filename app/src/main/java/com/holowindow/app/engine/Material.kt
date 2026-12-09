@@ -31,6 +31,8 @@ class Material(
     var alpha: Float = 1f,
     /** Texture coordinates from world (static architecture) or local space (moving props). */
     var localTex: Boolean = false,
+    /** Use the mesh UVs (in cm) instead of planar projection, e.g. for curved vaults. */
+    var uvTex: Boolean = false,
     /** Strength of the procedural bump map (0 = off). */
     var bump: Float = 1f,
     var castShadow: Boolean = true,
@@ -44,7 +46,7 @@ class Material(
     fun copy() = Material(
         mode, color.copyOf(), color2.copyOf(), emissive.copyOf(), specular, shininess, roughness, metallic,
         rim.copyOf(), params.copyOf(), params2.copyOf(), blend, doubleSided, depthWrite, fog, waveMode,
-        wave.copyOf(), alpha, localTex, bump, castShadow, receiveShadow, decal,
+        wave.copyOf(), alpha, localTex, uvTex, bump, castShadow, receiveShadow, decal,
     )
 
     companion object {

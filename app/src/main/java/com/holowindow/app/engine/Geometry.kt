@@ -332,7 +332,7 @@ object Geometry {
     /**
      * Extrudes a 2D cross-section (x, y pairs, in order) along -Z from [z0] to [z1] with
      * [segments] rings. Normals point toward the inside of a counter-clockwise profile.
-     * uv = (distance along the profile, z) in cm.
+     * uv = (z, distance along the profile) in cm, so courses of stone run along the extrusion.
      */
     fun extrude(profile: FloatArray, z0: Float, z1: Float, segments: Int): MeshData {
         val b = MeshBuilder()
@@ -349,7 +349,7 @@ object Geometry {
                 val ia = maxOf(i - 1, 0); val ib = minOf(i + 1, n - 1)
                 val tx = profile[ib * 2] - profile[ia * 2]; val ty = profile[ib * 2 + 1] - profile[ia * 2 + 1]
                 val nn = Vec3(-ty, tx, 0f).normalized()
-                b.vertex(profile[i * 2], profile[i * 2 + 1], z, nn.x, nn.y, 0f, dist[i], z)
+                b.vertex(profile[i * 2], profile[i * 2 + 1], z, nn.x, nn.y, 0f, z, dist[i])
             }
         }
         for (r in 0 until segments) for (i in 0 until n - 1) {

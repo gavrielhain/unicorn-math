@@ -40,6 +40,7 @@ class HoloRenderer(
     @Volatile var pipelineInfo = ""
         private set
     val stats = FrameStats()
+    @Volatile var lastSnapshot = FrameStats.Snapshot()
 
     private var renderer: SceneRenderer? = null
     private val targets = RenderTargets()
@@ -193,6 +194,7 @@ class HoloRenderer(
             lastStatsMs = nowMs
             val snap = stats.compute()
             fps = snap.fps
+            lastSnapshot = snap
             if (s.debug) {
                 Log.d(DEBUG_TAG, "$snap mode=${pose.mode} draws=${r.drawCalls} ${pipelineInfo} scale=%.2f".format(adaptiveScale))
             }

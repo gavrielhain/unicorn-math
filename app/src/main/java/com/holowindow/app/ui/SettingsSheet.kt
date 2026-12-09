@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -71,6 +72,11 @@ fun SettingsSheet(
                 onChange = { v -> act.updateSettings(false) { it.copy(sceneDepth = v) } }, onDone = { act.persist() })
             SliderRow("החלקת תנועה", settings.smoothing, 0f..1f, "${(settings.smoothing * 100).toInt()}%",
                 onChange = { v -> act.updateSettings(false) { it.copy(smoothing = v) } }, onDone = { act.persist() })
+
+            ChoiceRow("איכות גרפיקה", listOf("גבוהה", "בינונית", "נמוכה"), settings.quality) { v -> act.updateSettings { it.copy(quality = v) } }
+            ChoiceRow("עין צופה", listOf("שתי העיניים", "עין ימין", "עין שמאל"), settings.viewEye) { v -> act.updateSettings { it.copy(viewEye = v) } }
+            Text("לאשליה החזקה ביותר: עצמו עין אחת ובחרו אותה כאן.", color = HoloColors.TextDim, fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
 
             SwitchRow("פרלקסה עדינה מהג'ירוסקופ", settings.gyroParallax) { v -> act.updateSettings { it.copy(gyroParallax = v) } }
             SwitchRow("מצב דיבאג (מצלמה, מיקום עין, FPS)", settings.debug) { v -> act.updateSettings { it.copy(debug = v) } }
@@ -134,6 +140,30 @@ private fun SliderRow(
             value = value, onValueChange = onChange, valueRange = range, onValueChangeFinished = onDone,
             colors = SliderDefaults.colors(thumbColor = HoloColors.Cyan, activeTrackColor = HoloColors.Cyan),
         )
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(label, color = HoloColors.Text, fontSize = 15.sp)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { i, name ->
+                val on = i == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .border(1.dp, if (on) HoloColors.Cyan else Color.White.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .background(if (on) HoloColors.Cyan.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(12.dp))
+                        .clickable { onSelect(i) }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(name, color = if (on) Color.White else HoloColors.TextDim, fontSize = 13.sp)
+                }
+            }
+        }
     }
 }
 

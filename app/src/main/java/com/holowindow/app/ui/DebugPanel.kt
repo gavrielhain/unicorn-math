@@ -84,5 +84,11 @@ fun DebugPanel(act: MainActivity, cameraAllowed: Boolean, modifier: Modifier = M
         Text(String.format(Locale.US, "eye y %+.1f", e.y), style = mono)
         Text(String.format(Locale.US, "eye z %.1f cm", e.z), style = mono)
         Text("mode ${act.pose.mode.name}", style = mono)
+        val st = act.renderer.lastSnapshot
+        Text(String.format(Locale.US, "frame %.1f/%.1f ms cpu %.1f", st.avgMs, st.maxMs, st.cpuMs), style = mono)
+        Text(String.format(Locale.US, "dropped %d (%.1f%%)", st.dropped, st.droppedPct), style = mono)
+        Text(String.format(Locale.US, "eye step %.2f/%.2f mm", st.eyeJitterMm, st.eyeMaxStepMm), style = mono)
+        Text(act.renderer.pipelineInfo, style = mono.copy(fontSize = 9.sp, color = HoloColors.TextDim))
+        Text("logcat: HoloDebug", style = mono.copy(fontSize = 9.sp, color = HoloColors.TextDim))
     }
 }

@@ -113,7 +113,7 @@ uniform vec4 uRim;
 uniform vec4 uParams;
 uniform vec4 uParams2;
 uniform float uAlpha;
-uniform int uTexSpace;      // 0 = world, 1 = local
+uniform int uTexSpace;      // 0 = world, 1 = local, 2 = mesh uv (cm)
 uniform float uBump;
 uniform float uReceiveShadow;
 
@@ -339,7 +339,7 @@ void main() {
 
     vec3 texP = uTexSpace == 1 ? vLocalPos : vWorldPos;
     vec3 texN = uTexSpace == 1 ? vLocalNormal : Ng;
-    vec2 tuv = planar(texP, texN);
+    vec2 tuv = uTexSpace == 2 ? vUv : planar(texP, texN);
 
     vec3 albedo = base;
     float rough = uRoughness;
@@ -520,7 +520,7 @@ void main() {
         vec2 id = vec2(colI, row);
         vec2 lp = vec2(fract((q.x + shift) / bw) * bw, fract(q.y / bh) * bh);
         float edge = min(min(lp.x, bw - lp.x), min(lp.y, bh - lp.y));
-        edge += (fbm(q * 0.3) - 0.5) * uParams.z * 1.2;
+        edge += (fbm(q * 0.15) - 0.5) * uParams.z * 0.8;
         float fw = max(fwidth(edge), 0.0001);
         float mortar = 1.0 - smoothstep(uParams.z - fw, uParams.z + fw * 2.0, edge);
         float h = hash12(id);
@@ -544,8 +544,10 @@ void main() {
             albedo = mix(albedo, vec3(0.6, 0.42, 0.12), clamp(band, 0.0, 1.0));
             metal = band > 0.5 ? 0.9 : 0.0;
             rough = mix(rough, 0.35, band);
-        } else {
-            albedo = mix(albedo, vec3(0.85, 0.8, 0.68), 0.85); // page block
+        } else if (vUv.x > -1.5) {
+            // Page block: fine horizontal lines.
+            float lines = 0.9 + 0.1 * sin(vLocalPos.y * 60.0 + vLocalPos.x * 3.0);
+            albedo = vec3(0.78, 0.72, 0.6) * lines;
             rough = 0.9;
         }
     } else if (uMode == 18) {
