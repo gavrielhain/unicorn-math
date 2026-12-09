@@ -44,6 +44,39 @@ class MeshData(val vertices: FloatArray, val indices: IntArray) {
         return MeshData(out, indices.copyOf())
     }
 
+    /** Center of the axis-aligned bounding box. */
+    fun center(): Vec3 {
+        if (vertexCount == 0) return Vec3.ZERO
+        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var z0 = Float.MAX_VALUE
+        var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE; var z1 = -Float.MAX_VALUE
+        for (i in 0 until vertexCount) {
+            val o = i * STRIDE
+            x0 = minOf(x0, vertices[o]); x1 = maxOf(x1, vertices[o])
+            y0 = minOf(y0, vertices[o + 1]); y1 = maxOf(y1, vertices[o + 1])
+            z0 = minOf(z0, vertices[o + 2]); z1 = maxOf(z1, vertices[o + 2])
+        }
+        return Vec3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    }
+
+    fun translated(dx: Float, dy: Float, dz: Float): MeshData {
+        val out = vertices.copyOf()
+        for (i in 0 until vertexCount) {
+            val o = i * STRIDE
+            out[o] += dx; out[o + 1] += dy; out[o + 2] += dz
+        }
+        return MeshData(out, indices)
+    }
+
+    /** Returns a copy with every UV set to (u, v) (e.g. -1 to mark non-spine faces). */
+    fun withUv(u: Float, v: Float): MeshData {
+        val out = vertices.copyOf()
+        for (i in 0 until vertexCount) {
+            val o = i * STRIDE + 6
+            out[o] = u; out[o + 1] = v
+        }
+        return MeshData(out, indices)
+    }
+
     companion object {
         const val STRIDE = 12
 

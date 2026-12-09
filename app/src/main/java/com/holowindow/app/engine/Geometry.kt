@@ -1,5 +1,6 @@
 package com.holowindow.app.engine
 
+import android.opengl.Matrix
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -274,8 +275,8 @@ object Geometry {
     fun fish(len: Float, body: FloatArray, fin: FloatArray): MeshData {
         val parts = ArrayList<MeshData>()
         val m = FloatArray(16)
-        android.opengl.Matrix.setIdentityM(m, 0)
-        android.opengl.Matrix.scaleM(m, 0, 0.26f * len, 0.36f * len, 0.5f * len)
+        Matrix.setIdentityM(m, 0)
+        Matrix.scaleM(m, 0, 0.26f * len, 0.36f * len, 0.5f * len)
         parts += sphere(1f, 18, 12).transformed(m).colored(body[0], body[1], body[2])
 
         val b = MeshBuilder()
@@ -296,10 +297,65 @@ object Geometry {
 
         // Eyes
         for (sx in listOf(-1f, 1f)) {
-            android.opengl.Matrix.setIdentityM(m, 0)
-            android.opengl.Matrix.translateM(m, 0, sx * 0.2f * len, 0.08f * len, 0.3f * len)
+            Matrix.setIdentityM(m, 0)
+            Matrix.translateM(m, 0, sx * 0.2f * len, 0.08f * len, 0.3f * len)
             parts += sphere(0.065f * len, 8, 6).transformed(m).colored(0.02f, 0.02f, 0.05f)
         }
         return MeshData.merge(parts)
+    }
+
+    /** Axis-aligned box spanning the two corners (world units), with box() face UVs. */
+    fun boxAt(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float): MeshData =
+        box(x1 - x0, y1 - y0, z1 - z0).translated((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+
+    /**
+     * Open cone pointing down -Y from an apex at the origin (light shafts). uv.y runs 0 at the
+     * apex to 1 at the base, uv.x around the circumference.
+     */
+    fun cone(baseRadius: Float, height: Float, segments: Int = 24, apexRadius: Float = 0.5f): MeshData {
+        val b = MeshBuilder()
+        val slope = (baseRadius - apexRadius) / height
+        for (i in 0..segments) {
+            val a = i.toFloat() / segments * TAU
+            val c = cos(a); val s = sin(a)
+            val n = Vec3(c, slope, s).normalized()
+            b.vertex(c * apexRadius, 0f, s * apexRadius, n.x, n.y, n.z, i.toFloat() / segments, 0f)
+            b.vertex(c * baseRadius, -height, s * baseRadius, n.x, n.y, n.z, i.toFloat() / segments, 1f)
+        }
+        for (i in 0 until segments) {
+            val k = i * 2
+            b.quadAuto(k, k + 1, k + 3, k + 2)
+        }
+        return b.build()
+    }
+
+    /**
+     * Extrudes a 2D cross-section (x, y pairs, in order) along -Z from [z0] to [z1] with
+     * [segments] rings. Normals point toward the inside of a counter-clockwise profile.
+     * uv = (distance along the profile, z) in cm.
+     */
+    fun extrude(profile: FloatArray, z0: Float, z1: Float, segments: Int): MeshData {
+        val b = MeshBuilder()
+        val n = profile.size / 2
+        val dist = FloatArray(n)
+        for (i in 1 until n) {
+            val dx = profile[i * 2] - profile[i * 2 - 2]; val dy = profile[i * 2 + 1] - profile[i * 2 - 1]
+            dist[i] = dist[i - 1] + kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        for (r in 0..segments) {
+            val z = z0 + (z1 - z0) * r / segments
+            for (i in 0 until n) {
+                // Smooth normal: perpendicular to the averaged edge direction, pointing inward.
+                val ia = maxOf(i - 1, 0); val ib = minOf(i + 1, n - 1)
+                val tx = profile[ib * 2] - profile[ia * 2]; val ty = profile[ib * 2 + 1] - profile[ia * 2 + 1]
+                val nn = Vec3(-ty, tx, 0f).normalized()
+                b.vertex(profile[i * 2], profile[i * 2 + 1], z, nn.x, nn.y, 0f, dist[i], z)
+            }
+        }
+        for (r in 0 until segments) for (i in 0 until n - 1) {
+            val a = r * n + i
+            b.quadAuto(a, a + 1, a + n + 1, a + n)
+        }
+        return b.build()
     }
 }

@@ -32,6 +32,18 @@ abstract class Scene(val ctx: SceneContext) {
     /** Creates a GPU mesh owned by this scene (released with it). */
     protected fun mesh(data: MeshData): Mesh = Mesh(data).also { meshes += it }
 
+    /**
+     * Adds world-space geometry as a node placed at the geometry's center, so frustum culling and
+     * per-object light selection work on a tight bounding sphere.
+     */
+    protected fun addStatic(data: MeshData, material: Material, parent: Node = root): Node {
+        val c = data.center()
+        val node = Node(mesh(data.translated(-c.x, -c.y, -c.z)), material)
+        node.setPos(c.x, c.y, c.z)
+        parent.add(node)
+        return node
+    }
+
     protected fun batch(capacity: Int, style: Int): PointBatch = PointBatch(capacity, style).also { batches += it }
 
     abstract fun build()

@@ -33,11 +33,9 @@ class SpaceScene(ctx: SceneContext) : Scene(ctx) {
     override fun build() {
         env.clearColor.fill(0f)
         env.fogDensity = 0f
-        floatArrayOf(0.06f, 0.06f, 0.09f).copyInto(env.ambient)
-        floatArrayOf(-0.8f, 0.45f, 0.55f).copyInto(env.lightDir0)
-        floatArrayOf(1.25f, 1.18f, 1.05f).copyInto(env.lightColor0)
-        floatArrayOf(0.6f, -0.4f, 0.3f).copyInto(env.lightDir1)
-        SceneKit.scale(ctx.theme.primary, 0.12f).copyInto(env.lightColor1)
+        env.setAmbient(SceneKit.lin(floatArrayOf(0.06f, 0.06f, 0.09f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.06f, 0.06f, 0.09f), 0.6f)))
+        env.setSun(floatArrayOf(-0.8f, 0.45f, 0.55f), floatArrayOf(1.25f, 1.18f, 1.05f))
+        env.setFill(floatArrayOf(0.6f, -0.4f, 0.3f), SceneKit.lin(SceneKit.scale(ctx.theme.primary, 0.12f)))
         env.vignette = 0.35f
 
         // Stars: distributed through the volume visible through the window (with margin for head motion).

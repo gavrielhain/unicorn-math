@@ -52,11 +52,9 @@ class WatcherScene(ctx: SceneContext) : Scene(ctx) {
         bg.copyInto(env.fogColor)
         env.fogDensity = 0.015f / ctx.depthScale
         env.fogStart = 45f
-        floatArrayOf(0.36f, 0.34f, 0.42f).copyInto(env.ambient)
-        floatArrayOf(0.4f, 0.8f, 1f).copyInto(env.lightDir0)
-        floatArrayOf(0.85f, 0.82f, 0.78f).copyInto(env.lightColor0)
-        floatArrayOf(-0.8f, 0.2f, 0.4f).copyInto(env.lightDir1)
-        SceneKit.scale(t.primary, 0.35f).copyInto(env.lightColor1)
+        env.setAmbient(SceneKit.lin(floatArrayOf(0.36f, 0.34f, 0.42f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.36f, 0.34f, 0.42f), 0.6f)))
+        env.setSun(floatArrayOf(0.4f, 0.8f, 1f), floatArrayOf(0.85f, 0.82f, 0.78f))
+        env.setFill(floatArrayOf(-0.8f, 0.2f, 0.4f), SceneKit.lin(SceneKit.scale(t.primary, 0.35f)))
 
         val room = SceneKit.room(w, h, d)
         val cell = w / 3f

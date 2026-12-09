@@ -41,11 +41,9 @@ class CityScene(ctx: SceneContext) : Scene(ctx) {
         bg.copyInto(env.fogColor)
         env.fogDensity = 0.011f / ctx.depthScale
         env.fogStart = 45f
-        floatArrayOf(0.22f, 0.2f, 0.32f).copyInto(env.ambient)
-        floatArrayOf(0.35f, 0.55f, 1f).copyInto(env.lightDir0)
-        floatArrayOf(0.5f, 0.5f, 0.7f).copyInto(env.lightColor0)
-        floatArrayOf(-0.6f, -0.4f, 0.5f).copyInto(env.lightDir1)
-        SceneKit.scale(t.secondary, 0.3f).copyInto(env.lightColor1)
+        env.setAmbient(SceneKit.lin(floatArrayOf(0.22f, 0.2f, 0.32f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.22f, 0.2f, 0.32f), 0.6f)))
+        env.setSun(floatArrayOf(0.35f, 0.55f, 1f), floatArrayOf(0.5f, 0.5f, 0.7f))
+        env.setFill(floatArrayOf(-0.6f, -0.4f, 0.5f), SceneKit.lin(SceneKit.scale(t.secondary, 0.3f)))
 
         // Ground big enough to fill the window even with large head movements.
         val n = 7

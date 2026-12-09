@@ -54,6 +54,10 @@ class ShaderProgram(vertexSrc: String, fragmentSrc: String) {
     fun set4f(name: String, a: Float, b: Float, c: Float, d: Float) = GLES30.glUniform4f(loc(name), a, b, c, d)
     fun setMat4(name: String, m: FloatArray) = GLES30.glUniformMatrix4fv(loc(name), 1, false, m, 0)
     fun setMat3(name: String, m: FloatArray) = GLES30.glUniformMatrix3fv(loc(name), 1, false, m, 0)
+    fun set1fv(name: String, count: Int, v: FloatArray) { if (count > 0) GLES30.glUniform1fv(loc(name), count, v, 0) }
+    fun set3fv(name: String, count: Int, v: FloatArray) { if (count > 0) GLES30.glUniform3fv(loc(name), count, v, 0) }
+    fun set4fv(name: String, count: Int, v: FloatArray) { if (count > 0) GLES30.glUniform4fv(loc(name), count, v, 0) }
+    fun set2f(name: String, v: FloatArray) = GLES30.glUniform2f(loc(name), v[0], v[1])
 
     companion object {
         private const val TAG = "HoloShader"

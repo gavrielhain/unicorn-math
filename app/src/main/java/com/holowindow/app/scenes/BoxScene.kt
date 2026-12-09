@@ -31,11 +31,9 @@ class BoxScene(ctx: SceneContext) : Scene(ctx) {
         bg.copyInto(env.fogColor)
         env.fogDensity = 0.016f / ctx.depthScale
         env.fogStart = 42f
-        floatArrayOf(0.28f, 0.28f, 0.34f).copyInto(env.ambient)
-        floatArrayOf(0.25f, 0.55f, 1f).copyInto(env.lightDir0)
-        floatArrayOf(0.85f, 0.85f, 0.9f).copyInto(env.lightColor0)
-        floatArrayOf(-0.5f, -0.3f, 0.6f).copyInto(env.lightDir1)
-        SceneKit.scale(t.primary, 0.3f).copyInto(env.lightColor1)
+        env.setAmbient(SceneKit.lin(floatArrayOf(0.28f, 0.28f, 0.34f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.28f, 0.28f, 0.34f), 0.6f)))
+        env.setSun(floatArrayOf(0.25f, 0.55f, 1f), floatArrayOf(0.85f, 0.85f, 0.9f))
+        env.setFill(floatArrayOf(-0.5f, -0.3f, 0.6f), SceneKit.lin(SceneKit.scale(t.primary, 0.3f)))
 
         // Room with glowing grid walls.
         val room = SceneKit.room(w, h, d)

@@ -41,11 +41,9 @@ class AquariumScene(ctx: SceneContext) : Scene(ctx) {
         water.copyInto(env.fogColor)
         env.fogDensity = 0.03f / ctx.depthScale
         env.fogStart = 38f
-        floatArrayOf(0.25f, 0.36f, 0.42f).copyInto(env.ambient)
-        floatArrayOf(0.15f, 1f, 0.35f).copyInto(env.lightDir0)
-        floatArrayOf(0.75f, 0.92f, 1f).copyInto(env.lightColor0)
-        floatArrayOf(-0.3f, -0.2f, 1f).copyInto(env.lightDir1)
-        floatArrayOf(0.06f, 0.14f, 0.18f).copyInto(env.lightColor1)
+        env.setAmbient(SceneKit.lin(floatArrayOf(0.25f, 0.36f, 0.42f)), SceneKit.lin(SceneKit.scale(floatArrayOf(0.25f, 0.36f, 0.42f), 0.6f)))
+        env.setSun(floatArrayOf(0.15f, 1f, 0.35f), floatArrayOf(0.75f, 0.92f, 1f))
+        env.setFill(floatArrayOf(-0.3f, -0.2f, 1f), SceneKit.lin(floatArrayOf(0.06f, 0.14f, 0.18f)))
         env.vignette = 0.6f
 
         minX = -w / 2 + 0.8f; maxX = w / 2 - 0.8f

@@ -27,6 +27,10 @@ data class AppSettings(
     val tutorialDone: Boolean = false,
     val cameraDeclined: Boolean = false,
     val lastScene: Int = 0,
+    /** Rendering quality: 0 = high, 1 = medium, 2 = low (see engine.Quality). */
+    val quality: Int = 0,
+    /** Which eye the view is computed for: 0 = between the eyes, 1 = right eye, 2 = left eye. */
+    val viewEye: Int = 0,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -42,6 +46,8 @@ class SettingsRepository(private val context: Context) {
         val tutorial = booleanPreferencesKey("tutorial_done")
         val declined = booleanPreferencesKey("camera_declined")
         val lastScene = intPreferencesKey("last_scene")
+        val quality = intPreferencesKey("quality")
+        val viewEye = intPreferencesKey("view_eye")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -58,6 +64,8 @@ class SettingsRepository(private val context: Context) {
             tutorialDone = p[Keys.tutorial] ?: d.tutorialDone,
             cameraDeclined = p[Keys.declined] ?: d.cameraDeclined,
             lastScene = p[Keys.lastScene] ?: d.lastScene,
+            quality = p[Keys.quality] ?: d.quality,
+            viewEye = p[Keys.viewEye] ?: d.viewEye,
         )
     }
 
@@ -74,6 +82,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.tutorial] = s.tutorialDone
             p[Keys.declined] = s.cameraDeclined
             p[Keys.lastScene] = s.lastScene
+            p[Keys.quality] = s.quality
+            p[Keys.viewEye] = s.viewEye
         }
     }
 }

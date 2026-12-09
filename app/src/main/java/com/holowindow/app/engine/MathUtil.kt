@@ -35,51 +35,49 @@ fun smoothstep(e0: Float, e1: Float, x: Float): Float {
 fun damp(rate: Float, dt: Float) = 1f - exp(-rate * dt)
 
 object Projection {
+    private val p = FloatArray(16)
+    private val m = FloatArray(16)
+
     /**
      * Generalized off-axis perspective projection (Robert Kooima, "Generalized Perspective Projection").
      *
-     * pa, pb, pc are the lower-left, lower-right and upper-left corners of the physical screen,
-     * pe is the eye position, all in the same world space (cm). The result is the full
-     * projection * view matrix (P * M^T * T) written to [out].
+     * pa, pb, pc are the lower-left, lower-right and upper-left corners of the physical screen and
+     * (ex, ey, ez) is the eye, all in the same world space (cm). The full projection * view matrix
+     * (P * M^T * T) is written to [out]. Allocation-free; call from one thread only (the GL thread).
      */
-    fun offAxis(pa: Vec3, pb: Vec3, pc: Vec3, pe: Vec3, near: Float, far: Float, out: FloatArray) {
-        // Orthonormal basis of the screen.
-        val vr = (pb - pa).normalized()
-        val vu = (pc - pa).normalized()
-        val vn = vr.cross(vu).normalized()
+    fun offAxis(pa: FloatArray, pb: FloatArray, pc: FloatArray, ex: Float, ey: Float, ez: Float, near: Float, far: Float, out: FloatArray) {
+        // Orthonormal screen basis: right, up, normal (toward the viewer).
+        var rx = pb[0] - pa[0]; var ry = pb[1] - pa[1]; var rz = pb[2] - pa[2]
+        var l = sqrt(rx * rx + ry * ry + rz * rz); rx /= l; ry /= l; rz /= l
+        var ux = pc[0] - pa[0]; var uy = pc[1] - pa[1]; var uz = pc[2] - pa[2]
+        l = sqrt(ux * ux + uy * uy + uz * uz); ux /= l; uy /= l; uz /= l
+        var nx = ry * uz - rz * uy; var ny = rz * ux - rx * uz; var nz = rx * uy - ry * ux
+        l = sqrt(nx * nx + ny * ny + nz * nz); nx /= l; ny /= l; nz /= l
 
-        // Vectors from the eye to the screen corners.
-        val va = pa - pe
-        val vb = pb - pe
-        val vc = pc - pe
+        // Eye -> corner vectors.
+        val vax = pa[0] - ex; val vay = pa[1] - ey; val vaz = pa[2] - ez
+        val vbx = pb[0] - ex; val vby = pb[1] - ey; val vbz = pb[2] - ez
+        val vcx = pc[0] - ex; val vcy = pc[1] - ey; val vcz = pc[2] - ez
 
         // Distance from the eye to the screen plane (kept positive).
-        val d = maxOf(-va.dot(vn), 0.5f)
+        val d = maxOf(-(vax * nx + vay * ny + vaz * nz), 0.5f)
+        val k = near / d
+        val left = (rx * vax + ry * vay + rz * vaz) * k
+        val right = (rx * vbx + ry * vby + rz * vbz) * k
+        val bottom = (ux * vax + uy * vay + uz * vaz) * k
+        val top = (ux * vcx + uy * vcy + uz * vcz) * k
+        Matrix.frustumM(p, 0, left, right, bottom, top, near, far)
 
-        // Frustum extents on the near plane.
-        val l = vr.dot(va) * near / d
-        val r = vr.dot(vb) * near / d
-        val b = vu.dot(va) * near / d
-        val t = vu.dot(vc) * near / d
-
-        val p = FloatArray(16)
-        Matrix.frustumM(p, 0, l, r, b, t, near, far)
-
-        // Rotation into screen space: rows are vr, vu, vn (column-major storage).
-        val m = FloatArray(16)
-        m[0] = vr.x; m[4] = vr.y; m[8] = vr.z
-        m[1] = vu.x; m[5] = vu.y; m[9] = vu.z
-        m[2] = vn.x; m[6] = vn.y; m[10] = vn.z
+        // Rotation into screen space (rows = basis vectors) combined with the eye translation.
+        m[0] = rx; m[4] = ry; m[8] = rz
+        m[1] = ux; m[5] = uy; m[9] = uz
+        m[2] = nx; m[6] = ny; m[10] = nz
+        m[3] = 0f; m[7] = 0f; m[11] = 0f
+        m[12] = -(rx * ex + ry * ey + rz * ez)
+        m[13] = -(ux * ex + uy * ey + uz * ez)
+        m[14] = -(nx * ex + ny * ey + nz * ez)
         m[15] = 1f
-
-        // Move the eye to the origin.
-        val tr = FloatArray(16)
-        Matrix.setIdentityM(tr, 0)
-        Matrix.translateM(tr, 0, -pe.x, -pe.y, -pe.z)
-
-        val mt = FloatArray(16)
-        Matrix.multiplyMM(mt, 0, m, 0, tr, 0)
-        Matrix.multiplyMM(out, 0, p, 0, mt, 0)
+        Matrix.multiplyMM(out, 0, p, 0, m, 0)
     }
 }
 

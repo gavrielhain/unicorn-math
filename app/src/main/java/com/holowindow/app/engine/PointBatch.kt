@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * A dynamic batch of camera-facing point sprites (stars, bubbles, particles, lights).
  * Layout per point: position(3) color(4) size(1, diameter in cm).
  */
-class PointBatch(val capacity: Int, var style: Int = STYLE_GLOW) {
+class PointBatch(val capacity: Int, var style: Int = STYLE_GLOW, var intensity: Float = 1f) {
     private val data = FloatArray(capacity * STRIDE)
     private val buffer: FloatBuffer =
         ByteBuffer.allocateDirect(capacity * STRIDE * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
