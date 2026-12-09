@@ -1,0 +1,78 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build release APK
+        run: gradle assembleRelease --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/HoloWindow.apk
+          ls -la out
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoloWindow-${{ github.run_number }}
+          path: out/HoloWindow.apk
+
+      - name: Write release notes
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          {
+            echo "## HoloWindow build #${{ github.run_number }}"
+            echo
+            echo "Version: 1.0.${{ github.run_number }}"
+            echo "Commit: ${{ github.sha }}"
+            echo
+            echo "### Changes"
+            if [ -n "$COMMIT_MSG" ]; then echo "$COMMIT_MSG"; else git log -1 --pretty=%B; fi
+          } > release_notes.md
+
+      - name: Remove previous "latest" release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete latest --cleanup-tag --yes --repo "${{ github.repository }}" || true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: HoloWindow (build ${{ github.run_number }})
+          body_path: release_notes.md
+          make_latest: true
+          files: out/HoloWindow.apk
