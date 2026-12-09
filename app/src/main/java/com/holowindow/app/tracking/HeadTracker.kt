@@ -70,7 +70,10 @@ class HeadTracker(context: Context) {
     @Volatile var analysisFps = 0f
         private set
 
-    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    // Daemon thread that is never shut down: ML Kit may still deliver results to it after release.
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "HeadTracker").apply { isDaemon = true }
+    }
     private var detector: FaceDetector? = null
     private var provider: ProcessCameraProvider? = null
     private var owner: LifecycleOwner? = null
@@ -261,9 +264,9 @@ class HeadTracker(context: Context) {
         try { provider?.unbindAll() } catch (_: Exception) {}
         owner = null
         isRunning = false
-        detector?.close()
+        val d = detector
         detector = null
-        executor.shutdown()
+        executor.execute { d?.close() }
     }
 
     companion object {

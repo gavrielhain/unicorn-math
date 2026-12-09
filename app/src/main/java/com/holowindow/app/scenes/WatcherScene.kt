@@ -212,7 +212,7 @@ class WatcherScene(ctx: SceneContext) : Scene(ctx) {
         // Keep pupils on the front of the eyeball.
         dir = Vec3(clamp(dir.x, -0.6f, 0.6f), clamp(dir.y, -0.55f, 0.55f), max(dir.z, 0.55f)).normalized()
         val pr = e.radius * 0.5f
-        val p = dir * (e.radius * 0.9f)
+        val p = dir * (e.radius * 0.95f)
         e.pupil.setPos(p.x, p.y, p.z)
         e.pupil.ry = Math.toDegrees(atan2(dir.x, dir.z).toDouble()).toFloat()
         e.pupil.rx = Math.toDegrees(-asin(dir.y.toDouble())).toFloat()
