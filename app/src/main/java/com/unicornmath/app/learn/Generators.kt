@@ -487,7 +487,7 @@ object Generators {
         )
         return Question(
             Skill.FRAC_OF_GROUP, level,
-            segs(f, " מ-", total, " $iw בשביל ${Characters.names[rnd.nextInt(Characters.names.size)]}. ", if (tap) "בחרי אותם!" else "כמה זה?"),
+            segs(f, " מ-", total, " $iw בשביל ${Characters.names[rnd.nextInt(Characters.names.size)]}. ", if (!tap) "כמה זה?" else if (item == Item.COOKIE || item == Item.CANDY) "בחרי אותן!" else "בחרי אותם!"),
             if (tap) Input.TAP_GROUP else Input.NUMBER, Ans.Num(ans),
             visual = if (tap) null else Visual.Group(item, total),
             hintText = segs("רמז: חלקי את ", total, " ל-", d, " קבוצות שוות. כמה בכל קבוצה?"),

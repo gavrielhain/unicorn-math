@@ -181,6 +181,12 @@ object Learning {
         return ns to Outcome(correct, stars, up, down, before, after, goalNow)
     }
 
+    /** Adds practice time to today's statistics. */
+    fun addSeconds(s: GameState, today: String, secs: Int): GameState {
+        val d = s.day(today)
+        return s.copy(days = (s.days.filter { it.date != today } + d.copy(seconds = d.seconds + secs)).takeLast(120))
+    }
+
     fun updateReviews(list: List<ReviewItem>, q: Question, correct: Boolean, isReview: Boolean, counter: Long, now: Long): List<ReviewItem> {
         val existing = list.firstOrNull { it.question.key == q.key }
         val rest = list.filter { it.question.key != q.key }

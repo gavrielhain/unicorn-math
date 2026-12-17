@@ -18,7 +18,7 @@ import kotlin.math.sin
 enum class Area { MEADOW, CLOUDS, CRYSTAL, BEACH }
 
 /** Deterministic pseudo-random numbers for scenery placement (same picture every frame). */
-private fun hash(i: Int, salt: Int = 0): Float {
+internal fun hash(i: Int, salt: Int = 0): Float {
     var x = i * 374761393 + salt * 668265263
     x = (x xor (x ushr 13)) * 1274126177
     return ((x xor (x ushr 16)) and 0xFFFF) / 65535f

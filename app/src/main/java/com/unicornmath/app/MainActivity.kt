@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Sound.init(this)
+        com.unicornmath.app.ui.Speech.init(this)
         setContent { UnicornTheme { App(vm) } }
     }
 

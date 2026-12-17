@@ -16,12 +16,12 @@ Rules: small steps; after each step that compiles → commit, push to `main`, ch
 - [x] Persistent game state (DataStore + JSON)
 
 ## Milestone 3 – mini-games
-- [ ] Shared question UI: stacked fractions, number pad, hint, feedback, confetti, step-by-step explanations
-- [ ] המאפייה הקסומה (fractions bakery)
-- [ ] גן החיות של הכפל (multiplication zoo)
-- [ ] מרוץ חדי הקרן (times-table race, relaxed mode)
-- [ ] חנות הממתקים (word problems)
-- [ ] Map of islands (levels from easy to hard)
+- [x] Shared question UI: stacked fractions, number pad, hint, feedback, confetti, step-by-step explanations
+- [x] המאפייה הקסומה (fractions bakery)
+- [x] גן החיות של הכפל (multiplication zoo)
+- [x] מרוץ חדי הקרן (times-table race, relaxed mode)
+- [x] חנות הממתקים (word problems)
+- [x] Map of islands (levels from easy to hard)
 
 ## Milestone 4 – my unicorn
 - [x] Hatching + naming + colors

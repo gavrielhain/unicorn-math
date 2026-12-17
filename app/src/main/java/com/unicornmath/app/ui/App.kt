@@ -32,7 +32,16 @@ import com.unicornmath.app.AppViewModel
 import com.unicornmath.app.Screen
 import com.unicornmath.app.art.Area
 import com.unicornmath.app.art.drawHome
+import com.unicornmath.app.game.Catalog
 import com.unicornmath.app.game.Dates
+import com.unicornmath.app.learn.Game
+import com.unicornmath.app.learn.Islands
+import com.unicornmath.app.ui.play.PlayScreen
+import com.unicornmath.app.ui.play.RaceScreen
+import com.unicornmath.app.ui.play.Session
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.unicornmath.app.ui.theme.Magic
 import com.unicornmath.app.update.Updater
 import java.util.Calendar
@@ -56,7 +65,8 @@ fun App(vm: AppViewModel) {
     LaunchedEffect(screen) { if (screen == Screen.Hub) vm.autoCheckUpdates() }
 
     BackHandler(enabled = screen != Screen.Hub && screen != Screen.Splash && screen != Screen.Hatch) {
-        vm.go(Screen.Hub)
+        val sc = screen
+        vm.go(if (sc is Screen.Play && sc.islandId != null) Screen.Map else Screen.Hub)
     }
 
     AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { sc ->
@@ -79,6 +89,9 @@ fun App(vm: AppViewModel) {
                 )
             }
             Screen.Parents -> ParentsPlaceholder(vm)
+            Screen.Map -> MapScreen(s, onIsland = { vm.go(Screen.Play(it.game, it.id)) }, onBack = { vm.go(Screen.Hub) })
+            Screen.Games -> GamesScreen(Catalog.lookOf(s), onGame = { vm.go(Screen.Play(it)) }, onBack = { vm.go(Screen.Hub) })
+            is Screen.Play -> PlayRoute(vm, sc)
             else -> ComingSoon { vm.go(Screen.Hub) }
         }
     }
@@ -94,6 +107,21 @@ fun App(vm: AppViewModel) {
 }
 
 const val START_STARS = 15
+
+/** Runs rounds of one game (a new round each time she taps "עוד סיבוב"). */
+@Composable
+private fun PlayRoute(vm: AppViewModel, sc: Screen.Play) {
+    val s by vm.state.collectAsState()
+    var round by remember { mutableIntStateOf(0) }
+    val island = sc.islandId?.let { id -> Islands.all.firstOrNull { it.id == id } }
+    val session = remember(sc, round) {
+        Session(sc.game, island, { vm.state.value }, vm::edit, rounds = if (sc.game == Game.RACE) 10 else 8).also { it.start() }
+    }
+    val look = Catalog.lookOf(s)
+    val home = { vm.go(if (island != null) Screen.Map else Screen.Hub) }
+    if (sc.game == Game.RACE) RaceScreen(session, look, s.settings.raceTimer, home, { round++ })
+    else PlayScreen(session, look, home, { round++ })
+}
 
 @Composable
 fun SplashScreen() {
