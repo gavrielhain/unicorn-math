@@ -29,7 +29,7 @@ Rules: small steps; after each step that compiles → commit, push to `main`, ch
 - [x] Daily goal, streak, daily gift, "missed you"
 
 ## Milestone 5 – parents + polish
-- [ ] Parents' area: lock, stats, charts, times-table grid, settings, "בדוק עדכונים"
+- [x] Parents' area: lock, stats, charts, times-table grid, settings, "בדוק עדכונים"
 - [x] Synth sound effects + haptics
 - [ ] Background music, Hebrew TTS
 - [ ] Adaptive icon, animated splash, final polish

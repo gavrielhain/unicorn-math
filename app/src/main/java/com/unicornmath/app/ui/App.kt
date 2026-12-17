@@ -40,6 +40,7 @@ import com.unicornmath.app.ui.play.PlayScreen
 import com.unicornmath.app.ui.play.RaceScreen
 import com.unicornmath.app.ui.play.Session
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.unicornmath.app.ui.theme.Magic
@@ -88,7 +89,7 @@ fun App(vm: AppViewModel) {
                     onCelebrated = { st -> vm.edit { it.copy(celebratedStage = st) } },
                 )
             }
-            Screen.Parents -> ParentsPlaceholder(vm)
+            Screen.Parents -> ParentsRoute(vm)
             Screen.Map -> MapScreen(s, onIsland = { vm.go(Screen.Play(it.game, it.id)) }, onBack = { vm.go(Screen.Hub) })
             Screen.Games -> GamesScreen(Catalog.lookOf(s), onGame = { vm.go(Screen.Play(it)) }, onBack = { vm.go(Screen.Hub) })
             is Screen.Play -> PlayRoute(vm, sc)
@@ -165,10 +166,9 @@ private fun ComingSoon(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ParentsPlaceholder(vm: AppViewModel) {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScreenHeader("אזור הורים", { vm.go(Screen.Hub) })
-        Text("גרסה ${com.unicornmath.app.BuildConfig.VERSION_NAME}", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        MagicButton("בדוק עדכונים", Modifier.fillMaxWidth()) { vm.checkUpdatesNow() }
-    }
+private fun ParentsRoute(vm: AppViewModel) {
+    val s by vm.state.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    if (!open) ParentsGate(s.settings.pin, onOpen = { open = true }, onBack = { vm.go(Screen.Hub) })
+    else ParentsScreen(s, onSettings = { f -> vm.edit { it.copy(settings = f(it.settings)) } }, onCheckUpdates = { vm.checkUpdatesNow() }, onBack = { vm.go(Screen.Hub) })
 }
