@@ -6,7 +6,7 @@ Rules: small steps; after each step that compiles → commit, push to `main`, ch
 ## Milestone 1 – pipeline + unicorn + updater
 - [x] Wipe the old HoloWindow project; new clean project (`com.unicornmath.app`), new keystore `app/signing/app.jks`
 - [x] GitHub Actions: unit tests + `gradle assembleRelease`, artifact + release `latest` (UnicornMath.apk, "build N" in the name)
-- [ ] Delete the old HoloWindow releases (the workflow replaces release `latest` on the first run)
+- [x] Delete the old HoloWindow releases (only "Unicorn Math build N" remains)
 - [x] Unicorn drawn in code on a meadow (blink, mane, jumps, sparkles, tap reactions)
 - [x] Self-updater (GitHub API check, dialog, download with progress, installer, unknown-sources help)
 
