@@ -119,3 +119,17 @@ private fun DrawScope.cloudBed(c: Offset, u: Float) {
     drawCloud(c + Offset(0f, -u * 3f), u * 24f)
     drawPath(heartPath(c + Offset(u * 6f, -u * 5f), u * 2.2f), Color(0xFFFF8FC7))
 }
+
+/** One decoration drawn standing on [base] (for shop icons). */
+fun DrawScope.drawDecorItem(value: String, base: Offset, u: Float, t: Float) {
+    when (value) {
+        "tree" -> crystalTree(base, u, t)
+        "swing" -> swing(base, u, t)
+        "mushroom" -> mushroom(base, u, false)
+        "fountain" -> fountain(base, u, t)
+        "lanterns" -> lantern(base, u, t, true)
+        "flowers" -> flowerBed(base + Offset(0f, -u), u, t, false)
+        "table" -> cakeTable(base, u)
+        "bed" -> cloudBed(base + Offset(0f, -u * 2f), u)
+    }
+}

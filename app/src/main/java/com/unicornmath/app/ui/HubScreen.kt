@@ -51,6 +51,7 @@ import com.unicornmath.app.game.Catalog
 import com.unicornmath.app.game.Dates
 import com.unicornmath.app.game.GameState
 import com.unicornmath.app.game.Learning
+import com.unicornmath.app.game.Pet
 import com.unicornmath.app.ui.theme.Magic
 
 /** Is it night time for the unicorn (sleepy, moon and stars)? */
@@ -66,7 +67,7 @@ fun greeting(s: GameState, night: Boolean, today: String): String {
         night -> "זזז... 😴 גם חדי קרן הולכים לישון. נתראה מחר!"
         missed -> "התגעגעתי אלייך! 💜 בואי נשחק ביחד?"
         solved >= s.settings.dailyGoal -> "וואו! השלמת את היעד היומי! 🌟"
-        s.happiness < 40 -> "אני קצת רעב... 🍎 אפשר פינוק?"
+        Pet.happiness(s, System.currentTimeMillis()) < 40 -> "אני קצת רעב... 🍎 אפשר פינוק?"
         solved == 0 -> "היי! אני $name 🦄 בואי נצא להרפתקה!"
         else -> "עוד קצת ונגיע ליעד של היום! 💪"
     }
@@ -119,7 +120,7 @@ fun HubScreen(
                 SpeechBubble(bubble, Modifier.padding(horizontal = 28.dp))
                 Spacer(Modifier.height(4.dp))
                 UnicornView(
-                    look, Modifier.size(side), sleeping = night, happy = if (s.happiness > 70) 0.6f else 0.2f, actions = actions,
+                    look, Modifier.size(side), sleeping = night, happy = if (Pet.happiness(s, System.currentTimeMillis()) > 70) 0.6f else 0.2f, actions = actions,
                     onTap = { bubble = tapLines.random() },
                 )
                 NameTag(s.profile.name, stage)
@@ -199,7 +200,7 @@ private fun TopBar(s: GameState, solved: Int, goal: Int, onParents: () -> Unit, 
         Spacer(Modifier.width(8.dp))
         GoalRing(solved, goal, s.streakDays)
         Spacer(Modifier.weight(1f))
-        HappinessHearts(s.happiness)
+        HappinessHearts(Pet.happiness(s, System.currentTimeMillis()))
         Spacer(Modifier.width(8.dp))
         // Parents' gear: hold for 3 seconds (a ring fills up).
         Box(

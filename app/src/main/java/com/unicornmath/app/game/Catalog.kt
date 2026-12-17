@@ -20,6 +20,16 @@ enum class ShopCat(val title: String, val emoji: String) {
 /** Something to buy with magic stars. [value] is the accessory kind, decor id or area name. */
 data class ShopItem(val id: String, val cat: ShopCat, val name: String, val price: Int, val value: String = "", val colors: List<Long> = emptyList(), val happiness: Int = 0)
 
+/** The unicorn's mood: it slowly gets hungry (never below 10) and is happy again after a treat. */
+object Pet {
+    private const val HOURS_PER_HEART = 6L
+    fun happiness(s: GameState, now: Long): Int {
+        val since = if (s.lastFedAt == 0L) 0L else (now - s.lastFedAt).coerceAtLeast(0)
+        val drop = (since / (HOURS_PER_HEART * 3_600_000L)).toInt() * 10
+        return (s.happiness - drop).coerceIn(10, 100)
+    }
+}
+
 object Catalog {
     val items = listOf(
         ShopItem("food_apple", ShopCat.FOOD, "תפוח פריך", 5, "apple", happiness = 10),
@@ -49,14 +59,15 @@ object Catalog {
 
         ShopItem("wings_cloud", ShopCat.WINGS, "כנפי ענן", 250, "wings"),
 
-        ShopItem("mane_classic", ShopCat.MANE, "קסם ורוד-סגול", 0, colors = listOf(0xFFFF8FC7, 0xFFB79CFF, 0xFF8FD3FF)),
+        ShopItem("mane_mine", ShopCat.MANE, "הרעמה שלי", 0),
         ShopItem("mane_rainbow", ShopCat.MANE, "קשת בענן", 60, colors = listOf(0xFFFF8A9A, 0xFFFFB48F, 0xFFFFE27A, 0xFF8EE08A, 0xFF8FD3FF, 0xFFB79CFF)),
         ShopItem("mane_sunset", ShopCat.MANE, "שקיעה", 50, colors = listOf(0xFFFF8A9A, 0xFFFFB48F, 0xFFFFD54F)),
         ShopItem("mane_ocean", ShopCat.MANE, "אוקיינוס", 50, colors = listOf(0xFF5EC8F0, 0xFF7FE3C4, 0xFF8FD3FF)),
         ShopItem("mane_candy", ShopCat.MANE, "צמר גפן מתוק", 50, colors = listOf(0xFFFF8FC7, 0xFFFFFFFF, 0xFFFFC2E0)),
         ShopItem("mane_galaxy", ShopCat.MANE, "גלקסיה", 80, colors = listOf(0xFF6E5BD6, 0xFF3B2A7A, 0xFFFF8FC7, 0xFF8FD3FF)),
 
-        ShopItem("horn_gold", ShopCat.HORN, "זהב", 0, colors = listOf(0xFFFFC83D)),
+        ShopItem("horn_mine", ShopCat.HORN, "הקרן שלי", 0),
+        ShopItem("horn_gold", ShopCat.HORN, "זהב נוצץ", 25, colors = listOf(0xFFFFB300)),
         ShopItem("horn_pink", ShopCat.HORN, "ורוד", 30, colors = listOf(0xFFFF8FC7)),
         ShopItem("horn_ice", ShopCat.HORN, "קרח כחלחל", 30, colors = listOf(0xFFA8E6FF)),
         ShopItem("horn_mint", ShopCat.HORN, "מנטה", 30, colors = listOf(0xFF7FE3C4)),
@@ -77,6 +88,49 @@ object Catalog {
     )
 
     fun byId(id: String) = items.firstOrNull { it.id == id }
+
+    /** Free items that mean "my own colors" (equipping them removes the bought colors). */
+    fun isDefault(item: ShopItem) = item.price == 0 && item.cat != ShopCat.FOOD
+
+    fun owns(s: GameState, item: ShopItem) = isDefault(item) || item.id in s.owned
+
+    fun isEquipped(s: GameState, item: ShopItem): Boolean {
+        val slot = slot(item.cat) ?: return item.cat == ShopCat.AREA && s.area == item.value
+        return if (isDefault(item)) slot !in s.equipped else s.equipped[slot] == item.id
+    }
+
+    /** Buys an item (food is eaten right away). Returns null if there are not enough stars. */
+    fun buy(s: GameState, item: ShopItem, now: Long): GameState? {
+        if (s.stars < item.price) return null
+        if (item.cat == ShopCat.FOOD) return feed(s.copy(stars = s.stars - item.price), item, now)
+        if (owns(s, item)) return s
+        val bought = s.copy(stars = s.stars - item.price, owned = s.owned + item.id)
+        return equip(bought, item)
+    }
+
+    /** Wears an accessory / moves to an area. Decorations are always shown once owned. */
+    fun equip(s: GameState, item: ShopItem): GameState {
+        if (!owns(s, item)) return s
+        if (item.cat == ShopCat.AREA) return s.copy(area = item.value)
+        val slot = slot(item.cat) ?: return s
+        return if (isDefault(item)) s.copy(equipped = s.equipped - slot) else s.copy(equipped = s.equipped + (slot to item.id))
+    }
+
+    fun unequip(s: GameState, item: ShopItem): GameState {
+        if (item.cat == ShopCat.AREA) return s.copy(area = "MEADOW")
+        val slot = slot(item.cat) ?: return s
+        return if (s.equipped[slot] == item.id) s.copy(equipped = s.equipped - slot) else s
+    }
+
+    fun feed(s: GameState, item: ShopItem, now: Long): GameState =
+        s.copy(happiness = (Pet.happiness(s, now) + item.happiness).coerceAtMost(100), lastFedAt = now)
+
+    /** The look with one item tried on (for the shop preview). */
+    fun tryOn(s: GameState, item: ShopItem): UnicornLook {
+        val slot = slot(item.cat) ?: return lookOf(s)
+        val eq = if (isDefault(item)) s.equipped - slot else s.equipped + (slot to item.id)
+        return lookOf(s.copy(equipped = eq))
+    }
 
     /** Slot an accessory category is worn in (one item per slot). */
     fun slot(cat: ShopCat): String? = when (cat) {

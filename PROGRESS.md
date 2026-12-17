@@ -25,7 +25,7 @@ Rules: small steps; after each step that compiles → commit, push to `main`, ch
 
 ## Milestone 4 – my unicorn
 - [x] Hatching + naming + colors
-- [ ] Stars economy, shop (food, accessories, colors, furniture, areas), growth stages + celebrations
+- [x] Stars economy, shop (food, accessories, colors, furniture, areas), growth stages + celebrations
 - [x] Daily goal, streak, daily gift, "missed you"
 
 ## Milestone 5 – parents + polish

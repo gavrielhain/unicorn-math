@@ -73,7 +73,7 @@ fun App(vm: AppViewModel) {
         when (sc) {
             Screen.Splash -> SplashScreen()
             Screen.Hatch -> HatchScreen(onDone = { p ->
-                vm.edit { it.copy(profile = p, stars = it.stars + START_STARS) }
+                vm.edit { it.copy(profile = p, stars = it.stars + START_STARS, lastFedAt = System.currentTimeMillis()) }
                 vm.go(Screen.Hub)
             })
             Screen.Hub -> {
@@ -92,6 +92,7 @@ fun App(vm: AppViewModel) {
             Screen.Map -> MapScreen(s, onIsland = { vm.go(Screen.Play(it.game, it.id)) }, onBack = { vm.go(Screen.Hub) })
             Screen.Games -> GamesScreen(Catalog.lookOf(s), onGame = { vm.go(Screen.Play(it)) }, onBack = { vm.go(Screen.Hub) })
             is Screen.Play -> PlayRoute(vm, sc)
+            Screen.Shop -> ShopScreen(s, vm::edit, onBack = { vm.go(Screen.Hub) })
             else -> ComingSoon { vm.go(Screen.Hub) }
         }
     }
