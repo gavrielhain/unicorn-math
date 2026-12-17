@@ -1,0 +1,145 @@
+package com.unicornmath.app.ui
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.unicornmath.app.AppViewModel
+import com.unicornmath.app.Screen
+import com.unicornmath.app.art.Area
+import com.unicornmath.app.art.drawHome
+import com.unicornmath.app.game.Dates
+import com.unicornmath.app.ui.theme.Magic
+import com.unicornmath.app.update.Updater
+import java.util.Calendar
+
+/** Root of the app: picks the current screen and shows the update dialog on the hub. */
+@Composable
+fun App(vm: AppViewModel) {
+    val s by vm.state.collectAsState()
+    val loaded by vm.loaded.collectAsState()
+    val screen by vm.screen.collectAsState()
+    val update by vm.update.collectAsState()
+    val ctx = LocalContext.current
+
+    LaunchedEffect(loaded, s.profile.hatched) {
+        if (loaded && screen == Screen.Splash) vm.go(if (s.profile.hatched) Screen.Hub else Screen.Hatch)
+    }
+    LaunchedEffect(s.settings.sound, s.settings.haptics) {
+        com.unicornmath.app.audio.Sound.soundOn = s.settings.sound
+        com.unicornmath.app.audio.Sound.hapticsOn = s.settings.haptics
+    }
+    LaunchedEffect(screen) { if (screen == Screen.Hub) vm.autoCheckUpdates() }
+
+    BackHandler(enabled = screen != Screen.Hub && screen != Screen.Splash && screen != Screen.Hatch) {
+        vm.go(Screen.Hub)
+    }
+
+    AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { sc ->
+        when (sc) {
+            Screen.Splash -> SplashScreen()
+            Screen.Hatch -> HatchScreen(onDone = { p ->
+                vm.edit { it.copy(profile = p, stars = it.stars + START_STARS) }
+                vm.go(Screen.Hub)
+            })
+            Screen.Hub -> {
+                val today = Dates.today()
+                HubScreen(
+                    s, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), today,
+                    onMap = { vm.go(Screen.Map) },
+                    onGames = { vm.go(Screen.Games) },
+                    onShop = { vm.go(Screen.Shop) },
+                    onParents = { vm.go(Screen.Parents) },
+                    onClaimGift = { vm.edit { it.copy(stars = it.stars + GIFT_STARS, totalStars = it.totalStars + GIFT_STARS, giftClaimedDate = today) } },
+                    onCelebrated = { st -> vm.edit { it.copy(celebratedStage = st) } },
+                )
+            }
+            Screen.Parents -> ParentsPlaceholder(vm)
+            else -> ComingSoon { vm.go(Screen.Hub) }
+        }
+    }
+
+    if (screen == Screen.Hub || screen == Screen.Parents) {
+        UpdateDialog(
+            update,
+            onUpdate = { vm.startUpdate(it) },
+            onLater = { vm.dismissUpdate() },
+            onOpenSettings = { (ctx as? Activity)?.let { Updater.openInstallPermission(it) } },
+        )
+    }
+}
+
+const val START_STARS = 15
+
+@Composable
+fun SplashScreen() {
+    val t = rememberTime()
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) { drawHome(Area.MEADOW, false, t) }
+    }
+}
+
+/** Screen header with a back button. */
+@Composable
+fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // In RTL "back" points to the right.
+        MagicButton("→", Modifier.size(56.dp), color = Magic.Lavender, height = 56.dp, fontSize = 26, onClick = onBack)
+        Spacer(Modifier.size(12.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = Magic.Ink, modifier = Modifier.weight(1f))
+        trailing()
+    }
+}
+
+@Composable
+private fun ComingSoon(onBack: () -> Unit) {
+    val t = rememberTime()
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) { drawHome(Area.CLOUDS, false, t) }
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader("", onBack)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                SpeechBubble("הקסם הזה עוד בהכנה... ✨\nבקרוב!")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParentsPlaceholder(vm: AppViewModel) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenHeader("אזור הורים", { vm.go(Screen.Hub) })
+        Text("גרסה ${com.unicornmath.app.BuildConfig.VERSION_NAME}", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        MagicButton("בדוק עדכונים", Modifier.fillMaxWidth()) { vm.checkUpdatesNow() }
+    }
+}
