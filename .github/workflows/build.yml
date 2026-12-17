@@ -1,4 +1,4 @@
-name: Build APK
+name: Build UnicornMath APK
 
 on:
   push:
@@ -25,17 +25,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check Android SDK
-        # ubuntu-latest ships with the Android SDK preinstalled; AGP installs any missing pieces.
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" || true
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Accept Android SDK licenses
+        # ubuntu-latest ships with the Android SDK; AGP installs any missing pieces.
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+
+      - name: Unit tests
+        run: gradle testReleaseUnitTest --stacktrace
 
       - name: Build release APK
         run: gradle assembleRelease --stacktrace
@@ -43,28 +43,30 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/HoloWindow.apk
+          cp app/build/outputs/apk/release/app-release.apk out/UnicornMath.apk
           ls -la out
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HoloWindow-${{ github.run_number }}
-          path: out/HoloWindow.apk
+          name: UnicornMath-${{ github.run_number }}
+          path: out/UnicornMath.apk
 
       - name: Write release notes
         env:
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMITS_JSON: ${{ toJSON(github.event.commits) }}
         run: |
+          msgs=$(printf '%s' "$COMMITS_JSON" | jq -r 'if type == "array" then .[] | "- " + (.message | split("\n")[0]) else empty end' 2>/dev/null || true)
+          [ -n "$msgs" ] || msgs="- $(git log -1 --pretty=%s)"
           {
-            echo "## HoloWindow build #${{ github.run_number }}"
+            echo "## 🦄 קסם החשבון – build ${{ github.run_number }}"
             echo
-            echo "Version: 1.0.${{ github.run_number }}"
-            echo "Commit: ${{ github.sha }}"
+            echo "Version 1.0.${{ github.run_number }} (build ${{ github.run_number }})"
             echo
             echo "### Changes"
-            if [ -n "$COMMIT_MSG" ]; then echo "$COMMIT_MSG"; else git log -1 --pretty=%B; fi
+            echo "$msgs"
           } > release_notes.md
+          cat release_notes.md
 
       - name: Remove previous "latest" release
         env:
@@ -76,7 +78,8 @@ jobs:
         with:
           tag_name: latest
           target_commitish: ${{ github.sha }}
-          name: HoloWindow (build ${{ github.run_number }})
+          # The in-app updater reads the build number from this name: keep "build N".
+          name: Unicorn Math build ${{ github.run_number }}
           body_path: release_notes.md
           make_latest: true
-          files: out/HoloWindow.apk
+          files: out/UnicornMath.apk

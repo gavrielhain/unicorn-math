@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HoloWindow"
+rootProject.name = "UnicornMath"
 include(":app")

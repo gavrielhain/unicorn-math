@@ -2,31 +2,34 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // Build number from GitHub Actions (fallback 1 for local builds).
 val runNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
-    namespace = "com.holowindow.app"
+    namespace = "com.unicornmath.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.holowindow.app"
+        applicationId = "com.unicornmath.app"
         minSdk = 26
         targetSdk = 35
         versionCode = runNumber
         versionName = "1.0.$runNumber"
+        // Where the in-app updater looks for new builds.
+        buildConfigField("String", "UPDATE_REPO", "\"gavrielhain/unicorn-math\"")
     }
 
     signingConfigs {
         create("release") {
-            // Personal project: the keystore and its passwords live in the repo so that
-            // every CI build is signed with the same key and updates install cleanly.
+            // Personal project: the keystore and its passwords live in the repo so that every
+            // CI build is signed with the same key and updates install over the old version.
             storeFile = file("signing/app.jks")
-            storePassword = "holowindow123"
-            keyAlias = "holowindow"
-            keyPassword = "holowindow123"
+            storePassword = "unicorn-magic-2026"
+            keyAlias = "unicornmath"
+            keyPassword = "unicorn-magic-2026"
         }
     }
 
@@ -50,6 +53,10 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
     packaging {
         resources {
@@ -63,15 +70,15 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.camera.core)
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.face.detection)
+    implementation(libs.androidx.datastore)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
 }
