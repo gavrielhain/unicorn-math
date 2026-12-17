@@ -31,6 +31,6 @@ Rules: small steps; after each step that compiles → commit, push to `main`, ch
 ## Milestone 5 – parents + polish
 - [x] Parents' area: lock, stats, charts, times-table grid, settings, "בדוק עדכונים"
 - [x] Synth sound effects + haptics
-- [ ] Background music, Hebrew TTS
-- [ ] Adaptive icon, animated splash, final polish
-- [ ] README (Hebrew) complete
+- [x] Background music, Hebrew TTS
+- [x] Adaptive icon, animated splash, final polish
+- [x] README (Hebrew) complete

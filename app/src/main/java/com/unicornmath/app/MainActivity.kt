@@ -23,5 +23,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.onResumed()
+        com.unicornmath.app.audio.Music.setPlaying(vm.state.value.settings.music)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        com.unicornmath.app.audio.Music.setPlaying(false)
+        com.unicornmath.app.ui.Speech.stop()
     }
 }

@@ -63,6 +63,10 @@ fun App(vm: AppViewModel) {
         com.unicornmath.app.audio.Sound.soundOn = s.settings.sound
         com.unicornmath.app.audio.Sound.hapticsOn = s.settings.haptics
     }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(s.settings.music, loaded) {
+        if (loaded && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) com.unicornmath.app.audio.Music.setPlaying(s.settings.music)
+    }
     LaunchedEffect(screen) { if (screen == Screen.Hub) vm.autoCheckUpdates() }
 
     BackHandler(enabled = screen != Screen.Hub && screen != Screen.Splash && screen != Screen.Hatch) {
@@ -130,6 +134,10 @@ fun SplashScreen() {
     val t = rememberTime()
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawHome(Area.MEADOW, false, t) }
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("קסם החשבון", style = MaterialTheme.typography.displayMedium, color = Magic.Ink)
+            Text("🦄✨", style = MaterialTheme.typography.displaySmall)
+        }
     }
 }
 
