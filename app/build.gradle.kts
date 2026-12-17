@@ -81,4 +81,18 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Screenshot tests (Robolectric) render screens to PNG for visual checks during development.
+// They only run on the debug variant and only with -Pscreenshots=true.
+tasks.withType<Test>().configureEach {
+    systemProperty("screenshots", project.findProperty("screenshots")?.toString() ?: "false")
+    systemProperty("screenshotDir", rootProject.file("app/screenshots").absolutePath)
+    // Optional Maven mirror for Robolectric's runtime downloads (-ProbolectricRepo=<url>).
+    project.findProperty("robolectricRepo")?.let { systemProperty("robolectric.dependency.repo.url", it.toString()) }
+    if (name.contains("Release")) exclude("**/screenshots/**")
 }
